@@ -3,3 +3,32 @@ services:
     build: .
     ports:
       - "8080:80"
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: canteen_db
+      DB_USER: canteen_app
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your local .env file}
+      SITE_URL: http://localhost:8080
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: canteen_db
+      MYSQL_USER: canteen_app
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your local .env file}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in your local .env file}
+    volumes:
+      - canteen_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+volumes:
+  canteen_mysql_data:
