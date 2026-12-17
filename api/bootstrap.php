@@ -69,7 +69,7 @@ function api_get_token($input = []): ?string
 {
     $headers = function_exists('getallheaders') ? getallheaders() : [];
     $authorization = (string)($headers['Authorization'] ?? $headers['authorization'] ?? ($_SERVER['HTTP_AUTHORIZATION'] ?? ''));
-    if (preg_match('/^Bearer\\s+(.+)$/i', trim($authorization), $matches)) {
+    if (preg_match('/^Bearer\s+(.+)$/i', trim($authorization), $matches)) {
         return trim($matches[1]);
     }
     if (is_array($input)) {
