@@ -1,8 +1,7 @@
 <?php
-header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *'); // Restrict in production
-header('Access-Control-Allow-Methods: POST');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
+require_once __DIR__ . '/../bootstrap.php';
+api_bootstrap();
+
 
 include("../../php/db.php");
 
@@ -18,26 +17,15 @@ if (!isset($data['user_id']) || !isset($data['token']) || !isset($data['items'])
 }
 
 $user_id = (int)$data['user_id'];
-$token = $data['token'];
+$token = api_get_token($data);
 $items = $data['items']; // Array of {product_id, quantity}
 
-// Validate Token
-$stmt = $conn->prepare("SELECT password FROM users WHERE id = ? LIMIT 1");
-$stmt->bind_param("i", $user_id);
-$stmt->execute();
-$res = $stmt->get_result();
-if ($res && $res->num_rows === 1) {
-    $user = $res->fetch_assoc();
-    $expectedToken = $user_id . ':' . hash_hmac('sha256', $user_id . $user['password'], 'canteen_app_secret_key_2026');
-    if ($token !== $expectedToken) {
-        echo json_encode(['success' => false, 'message' => 'Unauthorized: Invalid token']);
-        exit;
-    }
-} else {
-    echo json_encode(['success' => false, 'message' => 'User not found']);
+// Validate the signed API token before creating an order.
+if (!api_validate_user_token($conn, $user_id, $token)) {
+    api_json_error('Unauthorized: invalid or expired credentials.', 401);
     exit;
 }
-$stmt->close();
+
 
 mysqli_begin_transaction($conn);
 
