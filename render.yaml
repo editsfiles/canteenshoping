@@ -9,25 +9,38 @@ services:
     autoDeploy: true
     dockerfilePath: ./Dockerfile
     envVars:
+      # Set the full external MySQL connection URL in the Render dashboard.
       - key: DATABASE_URL
         sync: false
-      - key: DB_HOST
-        value: 127.0.0.1
-      - key: DB_USER
-        value: root
-      - key: DB_PASSWORD
-        value: ""
-      - key: DB_NAME
-        value: canteen_db
-      - key: DB_PORT
-        value: "3306"
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: SITE_URL
+        sync: false
       - key: UROPAY_API_URL
         value: https://api.uropay.me
       - key: UROPAY_API_KEY
-        value: G994K1P445AJ28UL
+        sync: false
       - key: UROPAY_SECRET
-        value: XUJCZN35BLV431DUKMBJHX8M3UW3RXMN8ZYMHL7SAUG4WYAPWJ
+        sync: false
+      - key: UROPAY_WEBHOOK_URL
+        sync: false
       - key: CANTEEN_UPI_ID
-        value: 9952611859@slc
+        sync: false
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM_EMAIL
+        sync: false
+      - key: SMTP_FROM_NAME
+        value: College Canteen
+      - key: REMEMBER_ME_SECRET
+        sync: false
       - key: PORT
         value: "10000"
