@@ -16,20 +16,27 @@ android {
         versionName "1.0.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        def apiBaseUrl = (project.findProperty("CANTEEN_API_BASE_URL") ?: System.getenv("CANTEEN_API_BASE_URL") ?: "https://your-domain.example/api/").toString()
+        def imageBaseUrl = (project.findProperty("CANTEEN_IMAGE_BASE_URL") ?: System.getenv("CANTEEN_IMAGE_BASE_URL") ?: "https://your-domain.example/").toString()
+        buildConfigField "String", "API_BASE_URL", "\"\${apiBaseUrl}\""
+        buildConfigField "String", "IMAGE_BASE_URL", "\"\${imageBaseUrl}\""
         vectorDrawables {
             useSupportLibrary true
         }
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+            debuggable true
+            buildConfigField "String", "API_BASE_URL", "\"http://10.0.2.2/Canteenshoping/api/\""
+            buildConfigField "String", "IMAGE_BASE_URL", "\"http://10.0.2.2/Canteenshoping/\""
+        }
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.debug
-        }
-        debug {
-            applicationIdSuffix ".debug"
-            debuggable false
         }
     }
     compileOptions {
@@ -41,6 +48,7 @@ android {
     }
     buildFeatures {
         compose true
+        buildConfig true
     }
     packagingOptions {
         resources {
