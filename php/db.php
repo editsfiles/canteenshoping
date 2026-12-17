@@ -125,7 +125,7 @@ if ($conn) {
             $oFields[] = $r['Field'];
         }
         if (!in_array('upi_id', $oFields)) {
-            @mysqli_query($conn, "ALTER TABLE orders ADD COLUMN upi_id VARCHAR(100) DEFAULT '9952611859@slc' AFTER payment_method");
+            @mysqli_query($conn, "ALTER TABLE orders ADD COLUMN upi_id VARCHAR(100) DEFAULT NULL AFTER payment_method");
         }
         if (!in_array('bank_utr', $oFields)) {
             @mysqli_query($conn, "ALTER TABLE orders ADD COLUMN bank_utr VARCHAR(100) DEFAULT NULL AFTER payment_id");
