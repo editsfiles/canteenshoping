@@ -21,20 +21,7 @@ CREATE TABLE IF NOT EXISTS `admins` (
 
 -- No default administrator account is created. Use scripts/create_admin.php to create a password-hashed admin.
 
--- Compatibility table/alias for legacy 'admin'
-CREATE TABLE IF NOT EXISTS `admin` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `username` varchar(100) NOT NULL,
-  `password` varchar(255) NOT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `username` (`username`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-INSERT INTO `admin` (`id`, `username`, `password`, `created_at`) VALUES
-(1, 'admin', '12345', NOW())
-ON DUPLICATE KEY UPDATE `password` = '12345';
-
+-- Legacy admin table retained for compatibility; no default credentials are inserted.
 
 -- --------------------------------------------------------
 -- Table structure for `categories`
@@ -122,7 +109,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `bank_utr` varchar(100) DEFAULT NULL,
   `merchant_order_id` varchar(255) DEFAULT NULL,
   `payment_method` varchar(100) DEFAULT 'UroPay',
-  `upi_id` varchar(100) DEFAULT '9952611859@slc',
+  `upi_id` varchar(100) DEFAULT NULL,
   `qr_code` mediumtext DEFAULT NULL,
   `status` varchar(50) NOT NULL DEFAULT 'Pending',
   `food_status` varchar(50) NOT NULL DEFAULT 'Preparing',
