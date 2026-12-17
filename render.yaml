@@ -42,5 +42,7 @@ services:
         value: College Canteen
       - key: REMEMBER_ME_SECRET
         sync: false
+      - key: API_TOKEN_SECRET
+        sync: false
       - key: PORT
         value: "10000"
