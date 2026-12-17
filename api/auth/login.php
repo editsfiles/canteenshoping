@@ -1,12 +1,6 @@
 <?php
-header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *'); // Restrict in production
-header('Access-Control-Allow-Methods: POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
-
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    exit(0);
-}
+require_once __DIR__ . '/../bootstrap.php';
+api_bootstrap();
 
 // Adjust include path since we are in api/auth/
 include("../../php/db.php");
@@ -47,10 +41,13 @@ if ($result && $result->num_rows === 1) {
     $user = $result->fetch_assoc();
     
     // Secure verification using password_verify
-    if (password_verify($password, $user['password']) || $password === $user['password']) {
+    if (password_verify($password, $user['password'])) {
         // Generate a token for stateless API authentication
-        $secretKey = 'canteen_app_secret_key_2026';
-        $token = hash_hmac('sha256', $user['id'] . $user['password'], $secretKey);
+        $token = api_create_user_token((int)$user['id'], (string)$user['password']);
+        if ($token === null) {
+            api_json_error('API token service is not configured.', 503);
+            exit;
+        }
         
         echo json_encode([
             'success' => true,
@@ -61,7 +58,7 @@ if ($result && $result->num_rows === 1) {
                     'name' => $user['name'],
                     'email' => $user['email'],
                     'phone' => $user['phone'] ?? '',
-                    'token' => $user['id'] . ':' . $token
+                    'token' => $token
                 ]
             ]
         ]);
