@@ -13,8 +13,9 @@ function sendOTP($toEmail, $otp)
 
     try {
 
-        $smtpUser = getenv('SMTP_USER') ?: (getenv('GMAIL_USER') ?: 'mohanraj.s4211@gmail.com');
-        $smtpPass = getenv('SMTP_PASSWORD') ?: (getenv('GMAIL_APP_PASSWORD') ?: 'dwrl umti zupw wnzb');
+        $smtpUser = getenv('SMTP_USER') ?: '';
+        $smtpPass = getenv('SMTP_PASSWORD') ?: '';
+        if ($smtpUser === '' || $smtpPass === '') { error_log('SMTP is not configured.'); return false; }
 
         $mail->isSMTP();
         $mail->Host = getenv('SMTP_HOST') ?: "smtp.gmail.com";
@@ -27,7 +28,7 @@ function sendOTP($toEmail, $otp)
         $mail->Port = (int)(getenv('SMTP_PORT') ?: 587);
         $mail->Timeout = 10;
 
-        $mail->setFrom("mohanraj.s4211@gmail.com", "College Canteen");
+        $mail->setFrom(getenv("SMTP_FROM_EMAIL") ?: $smtpUser, getenv("SMTP_FROM_NAME") ?: "College Canteen");
         $mail->addAddress($toEmail);
 
         $mail->isHTML(true);
@@ -96,8 +97,9 @@ function sendOrderInvoiceEmail($orderId, $conn)
 
     $mail = new PHPMailer(true);
     try {
-        $smtpUser = getenv('SMTP_USER') ?: (getenv('GMAIL_USER') ?: 'mohanraj.s4211@gmail.com');
-        $smtpPass = getenv('SMTP_PASSWORD') ?: (getenv('GMAIL_APP_PASSWORD') ?: 'dwrl umti zupw wnzb');
+        $smtpUser = getenv('SMTP_USER') ?: '';
+        $smtpPass = getenv('SMTP_PASSWORD') ?: '';
+        if ($smtpUser === '' || $smtpPass === '') { error_log('SMTP is not configured.'); return false; }
 
         $mail->isSMTP();
         $mail->Host = getenv('SMTP_HOST') ?: "smtp.gmail.com";
@@ -107,7 +109,7 @@ function sendOrderInvoiceEmail($orderId, $conn)
         $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
         $mail->Port = (int)(getenv('SMTP_PORT') ?: 587);
         $mail->Timeout = 10;
-        $mail->setFrom("mohanraj.s4211@gmail.com", "College Canteen");
+        $mail->setFrom(getenv("SMTP_FROM_EMAIL") ?: $smtpUser, getenv("SMTP_FROM_NAME") ?: "College Canteen");
         $mail->addAddress($toEmail, $custName);
 
         $mail->isHTML(true);
