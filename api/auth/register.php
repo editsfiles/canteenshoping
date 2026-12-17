@@ -1,12 +1,6 @@
 <?php
-header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *'); // Restrict in production
-header('Access-Control-Allow-Methods: POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
-
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    exit(0);
-}
+require_once __DIR__ . '/../bootstrap.php';
+api_bootstrap();
 
 // Adjust include path since we are in api/auth/
 include("../../php/db.php");
@@ -38,6 +32,10 @@ if ($stmt->get_result()->num_rows > 0) {
 }
 $stmt->close();
 
+if (!(getenv('API_TOKEN_SECRET') ?: '')) {
+    api_json_error('API token service is not configured.', 503);
+    exit;
+}
 $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 $role = 'student';
 $regno = '';
@@ -48,7 +46,7 @@ if ($stmt) {
     $stmt->bind_param("ssssss", $name, $email, $phone, $hashedPassword, $role, $regno);
     if ($stmt->execute()) {
         $userId = $conn->insert_id;
-        $token = hash_hmac('sha256', $userId . $hashedPassword, 'canteen_app_secret_key_2026');
+        $token = api_create_user_token((int)$userId, (string)$hashedPassword);
         
         echo json_encode([
             'success' => true,
@@ -59,7 +57,7 @@ if ($stmt) {
                     'name' => $name,
                     'email' => $email,
                     'phone' => $phone,
-                    'token' => $userId . ':' . $token
+                    'token' => $token
                 ]
             ]
         ]);
@@ -73,7 +71,7 @@ if ($stmt) {
     $stmt->bind_param("ssss", $name, $email, $phone, $hashedPassword);
     if ($stmt->execute()) {
         $userId = $conn->insert_id;
-        $token = hash_hmac('sha256', $userId . $hashedPassword, 'canteen_app_secret_key_2026');
+        $token = api_create_user_token((int)$userId, (string)$hashedPassword);
         
         echo json_encode([
             'success' => true,
@@ -84,7 +82,7 @@ if ($stmt) {
                     'name' => $name,
                     'email' => $email,
                     'phone' => $phone,
-                    'token' => $userId . ':' . $token
+                    'token' => $token
                 ]
             ]
         ]);
