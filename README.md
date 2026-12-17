@@ -101,13 +101,15 @@ Never put real values in tracked files.
 | `CANTEEN_UPI_ID` | Merchant UPI VPA |
 | `SMTP_USER`, `SMTP_PASSWORD` | SMTP credentials |
 | `SMTP_FROM_EMAIL` | Verified sender address |
-| `REMEMBER_ME_SECRET` | Random private key for persistent-login tokens |
+| `REMEMBER_ME_SECRET` | Random private key for website persistent-login tokens |
+| `API_TOKEN_SECRET` | Separate random private key for 30-day Android/API access tokens |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated allow-list of browser origins |
 
 Configure these in Render's environment settings. Do not commit `.env`, database exports, user spreadsheets, APKs, or backups.
 
 ## Android setup
 
-Open `android_app/` in Android Studio. Debug builds target the Android emulator host at `10.0.2.2`. For a release build, set `CANTEEN_API_BASE_URL` and `CANTEEN_IMAGE_BASE_URL` to the deployed HTTPS endpoints before building. Do not use a developer's private LAN IP for a release build.
+Open `android_app/` in Android Studio. Debug builds target the Android emulator host at `10.0.2.2`. For a release build, set `CANTEEN_API_BASE_URL` and `CANTEEN_IMAGE_BASE_URL` to the deployed HTTPS endpoints before building (for example, `https://your-domain.example/api/` and `https://your-domain.example/`). Do not use a developer's private LAN IP for a release build.
 
 ## Project structure
 
