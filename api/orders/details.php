@@ -1,18 +1,12 @@
 <?php
-header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *'); 
-header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
-
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    exit(0);
-}
+require_once __DIR__ . '/../bootstrap.php';
+api_bootstrap();
 
 include("../../php/db.php");
 
 $input = json_decode(file_get_contents('php://input'), true);
 $userId = $input['user_id'] ?? $_GET['user_id'] ?? null;
-$token = $input['token'] ?? $_GET['token'] ?? null;
+$token = api_get_token($input);
 $orderId = $input['order_id'] ?? $_GET['order_id'] ?? null;
 
 if (!$userId || !$token || !$orderId) {
@@ -20,23 +14,12 @@ if (!$userId || !$token || !$orderId) {
     exit;
 }
 
-// Validate Token
-$stmt = $conn->prepare("SELECT password FROM users WHERE id = ? LIMIT 1");
-$stmt->bind_param("i", $userId);
-$stmt->execute();
-$res = $stmt->get_result();
-if ($res && $res->num_rows === 1) {
-    $user = $res->fetch_assoc();
-    $expectedToken = $userId . ':' . hash_hmac('sha256', $userId . $user['password'], 'canteen_app_secret_key_2026');
-    if ($token !== $expectedToken) {
-        echo json_encode(['success' => false, 'message' => 'Unauthorized: Invalid token', 'data' => null]);
-        exit;
-    }
-} else {
-    echo json_encode(['success' => false, 'message' => 'User not found', 'data' => null]);
+// Validate the signed API token before returning customer data.
+if (!api_validate_user_token($conn, $userId, $token)) {
+    api_json_error('Unauthorized: invalid or expired credentials.', 401);
     exit;
 }
-$stmt->close();
+
 
 // Fetch Order Items
 $stmt = $conn->prepare("
