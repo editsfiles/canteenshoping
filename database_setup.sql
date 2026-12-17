@@ -10,8 +10,7 @@ USE `canteen_db`;
 -- --------------------------------------------------------
 -- Table structure for `admins` & `admin`
 -- --------------------------------------------------------
-DROP TABLE IF EXISTS `admins`;
-CREATE TABLE `admins` (
+CREATE TABLE IF NOT EXISTS `admins` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `username` varchar(100) NOT NULL,
   `password` varchar(255) NOT NULL,
@@ -20,14 +19,10 @@ CREATE TABLE `admins` (
   UNIQUE KEY `username` (`username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Insert default admin: user: admin / pass: 12345 (supports bcrypt & plaintext)
-INSERT INTO `admins` (`id`, `username`, `password`, `created_at`) VALUES
-(1, 'admin', '12345', NOW())
-ON DUPLICATE KEY UPDATE `password` = '12345';
+-- No default administrator account is created. Use scripts/create_admin.php to create a password-hashed admin.
 
 -- Compatibility table/alias for legacy 'admin'
-DROP TABLE IF EXISTS `admin`;
-CREATE TABLE `admin` (
+CREATE TABLE IF NOT EXISTS `admin` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `username` varchar(100) NOT NULL,
   `password` varchar(255) NOT NULL,
@@ -44,8 +39,7 @@ ON DUPLICATE KEY UPDATE `password` = '12345';
 -- --------------------------------------------------------
 -- Table structure for `categories`
 -- --------------------------------------------------------
-DROP TABLE IF EXISTS `categories`;
-CREATE TABLE `categories` (
+CREATE TABLE IF NOT EXISTS `categories` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
@@ -65,8 +59,7 @@ ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
 -- Table structure for `products`
 -- Note: Includes both `product_name` and `name` for full compatibility
 -- --------------------------------------------------------
-DROP TABLE IF EXISTS `products`;
-CREATE TABLE `products` (
+CREATE TABLE IF NOT EXISTS `products` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `product_name` varchar(200) NOT NULL,
   `name` varchar(200) DEFAULT NULL,
@@ -102,8 +95,7 @@ ON DUPLICATE KEY UPDATE `product_name` = VALUES(`product_name`), `name` = VALUES
 -- --------------------------------------------------------
 -- Table structure for `users` (Students / Customers)
 -- --------------------------------------------------------
-DROP TABLE IF EXISTS `users`;
-CREATE TABLE `users` (
+CREATE TABLE IF NOT EXISTS `users` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `name` varchar(150) NOT NULL,
   `regno` varchar(100) NOT NULL,
@@ -117,17 +109,12 @@ CREATE TABLE `users` (
   UNIQUE KEY `email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Demo Student: mohanraj.s4211@gmail.com / pass: 12345
-INSERT INTO `users` (`id`, `name`, `regno`, `department`, `email`, `phone`, `password`, `created_at`) VALUES
-(1, 'mohanraj', '13562', 'BCA', 'mohanraj.s4211@gmail.com', '9952611859', '12345', NOW())
-ON DUPLICATE KEY UPDATE `password` = '12345', `phone` = '9952611859';
-
+-- No demo student account is created. Students should register through the application.
 
 -- --------------------------------------------------------
 -- Table structure for `orders`
 -- --------------------------------------------------------
-DROP TABLE IF EXISTS `orders`;
-CREATE TABLE `orders` (
+CREATE TABLE IF NOT EXISTS `orders` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `user_id` int(11) NOT NULL,
   `total_amount` decimal(10,2) NOT NULL,
@@ -153,8 +140,7 @@ CREATE TABLE `orders` (
 -- --------------------------------------------------------
 -- Table structure for `order_items`
 -- --------------------------------------------------------
-DROP TABLE IF EXISTS `order_items`;
-CREATE TABLE `order_items` (
+CREATE TABLE IF NOT EXISTS `order_items` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `order_id` int(11) NOT NULL,
   `product_id` int(11) NOT NULL,
@@ -172,8 +158,7 @@ CREATE TABLE `order_items` (
 -- --------------------------------------------------------
 -- Table structure for `contacts` (Contact Feedback)
 -- --------------------------------------------------------
-DROP TABLE IF EXISTS `contacts`;
-CREATE TABLE `contacts` (
+CREATE TABLE IF NOT EXISTS `contacts` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `name` varchar(150) NOT NULL,
   `email` varchar(150) NOT NULL,
@@ -184,8 +169,7 @@ CREATE TABLE `contacts` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- Compatibility table for `messages`
-DROP TABLE IF EXISTS `messages`;
-CREATE TABLE `messages` (
+CREATE TABLE IF NOT EXISTS `messages` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `name` varchar(150) NOT NULL,
   `email` varchar(150) NOT NULL,
@@ -199,8 +183,7 @@ CREATE TABLE `messages` (
 -- --------------------------------------------------------
 -- Table structure for `password_resets` (OTP Password Reset)
 -- --------------------------------------------------------
-DROP TABLE IF EXISTS `password_resets`;
-CREATE TABLE `password_resets` (
+CREATE TABLE IF NOT EXISTS `password_resets` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `email` varchar(150) NOT NULL,
   `otp` varchar(10) NOT NULL,
