@@ -5,13 +5,10 @@ api_bootstrap();
 
 include("../../php/db.php");
 
-// Assume authentication is passed via Authorization header or session
-// For now, we will extract user_id from the JSON body for simplicity,
-// but in a real app, it MUST come from a secure token.
-
+// The user ID is bound to a signed, expiring token and is checked server-side.
 $data = json_decode(file_get_contents("php://input"), true);
 
-if (!isset($data['user_id']) || !isset($data['token']) || !isset($data['items']) || empty($data['items'])) {
+if (!is_array($data) || !isset($data['user_id']) || !isset($data['items']) || !is_array($data['items']) || empty($data['items'])) {
     echo json_encode(['success' => false, 'message' => 'Invalid request data or missing credentials']);
     exit;
 }
@@ -19,6 +16,18 @@ if (!isset($data['user_id']) || !isset($data['token']) || !isset($data['items'])
 $user_id = (int)$data['user_id'];
 $token = api_get_token($data);
 $items = $data['items']; // Array of {product_id, quantity}
+if (count($items) > 30) {
+    api_json_error('An order cannot contain more than 30 line items.', 422);
+    exit;
+}
+foreach ($items as $item) {
+    $quantity = (int)($item['quantity'] ?? 0);
+    $productId = (int)($item['product_id'] ?? 0);
+    if ($productId <= 0 || $quantity < 1 || $quantity > 20) {
+        api_json_error('Each item must have a valid product and quantity between 1 and 20.', 422);
+        exit;
+    }
+}
 
 // Validate the signed API token before creating an order.
 if (!api_validate_user_token($conn, $user_id, $token)) {
