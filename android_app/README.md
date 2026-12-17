@@ -30,7 +30,7 @@ Example:
 ```powershell
 $env:CANTEEN_API_BASE_URL = "https://your-domain.example/api/"
 $env:CANTEEN_IMAGE_BASE_URL = "https://your-domain.example/"
-.`gradlew.bat` assembleRelease
+.\gradlew.bat assembleRelease
 ```
 
 The release manifest disables cleartext HTTP. Only the debug manifest allows local HTTP for emulator testing. Configure a real release signing key in your private build environment; never distribute a debug-signed release APK.
