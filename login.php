@@ -52,7 +52,7 @@ if (isset($_POST['login'])) {
                 $user = $result->fetch_assoc();
 
                 // Verify password (bcrypt hash or plain fallback for legacy)
-                if (password_verify($password, $user['password']) || $password === $user['password']) {
+                if (password_verify($password, $user['password'])) {
                     session_regenerate_id(true);
 
                     $_SESSION['user_id']    = (int)$user['id'];
@@ -60,19 +60,22 @@ if (isset($_POST['login'])) {
                     $_SESSION['name']       = $user['name'];
                     $_SESSION['user_email'] = $user['email'];
 
-                    // 1-Year Persistent Remember-Me Cookie (Will NEVER automatically log out)
-                    $secretKey   = 'canteen_app_secret_key_2026';
-                    $token       = hash_hmac('sha256', $user['id'] . $user['password'], $secretKey);
-                    $cookieValue = $user['id'] . ':' . $token;
-                    $oneYear     = time() + (365 * 24 * 60 * 60);
+                    // Optional persistent login is enabled only with a private server-side secret.
+                    $rememberSecret = getenv('REMEMBER_ME_SECRET') ?: '';
+                    if ($rememberSecret !== '') {
+                        $token = hash_hmac('sha256', $user['id'] . $user['password'], $rememberSecret);
+                        $isSecureRequest = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                            || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+                        setcookie('canteen_student_auth', $user['id'] . ':' . $token, [
+                            'expires' => time() + (30 * 24 * 60 * 60),
+                            'path' => '/',
+                            'secure' => $isSecureRequest,
+                            'httponly' => true,
+                            'samesite' => 'Lax'
+                        ]);
+                    }
 
-                    setcookie('canteen_student_auth', $cookieValue, [
-                        'expires'  => $oneYear,
-                        'path'     => '/',
-                        'secure'   => false,
-                        'httponly' => true,
-                        'samesite' => 'Lax'
-                    ]);
+
 
                     header("Location: " . $targetUrl);
                     exit();
