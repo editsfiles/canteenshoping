@@ -70,7 +70,15 @@ A PHP/MySQL canteen ordering platform with a student/customer website, administr
 7. Create an administrator from the web container using environment variables:
 
    ```bash
-   docker compose exec web sh -lc 'ADMIN_USERNAME=admin ADMIN_PASSWORD="$ADMIN_SETUP_PASSWORD" php scripts/create_admin.php'
+   In PowerShell, set temporary environment variables in your terminal, then pass them into the container:
+
+   ```powershell
+   $env:ADMIN_USERNAME = "admin"
+   $env:ADMIN_PASSWORD = "your-unique-password-of-at-least-14-characters"
+   docker compose exec -e ADMIN_USERNAME -e ADMIN_PASSWORD web php scripts/create_admin.php
+   Remove-Item Env:ADMIN_USERNAME
+   Remove-Item Env:ADMIN_PASSWORD
+   ```
    ```
 
    Set `ADMIN_SETUP_PASSWORD` in the local environment before running the command. Use a unique password of at least 14 characters.
@@ -99,7 +107,7 @@ Configure these in Render's environment settings. Do not commit `.env`, database
 
 ## Android setup
 
-Open `android_app/` in Android Studio. The Android API base URL must be configured for the environment where the API is hosted. Do not use a developer's private LAN IP for a release build. Production API traffic must use HTTPS.
+Open `android_app/` in Android Studio. Debug builds target the Android emulator host at `10.0.2.2`. For a release build, set `CANTEEN_API_BASE_URL` and `CANTEEN_IMAGE_BASE_URL` to the deployed HTTPS endpoints before building. Do not use a developer's private LAN IP for a release build.
 
 ## Project structure
 
