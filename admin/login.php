@@ -29,7 +29,7 @@ if (isset($_POST['login'])) {
             $result = mysqli_stmt_get_result($stmt);
             $adminUser = $result ? mysqli_fetch_assoc($result) : null;
 
-            if ($adminUser && (password_verify($password, $adminUser['password']) || $password === $adminUser['password'])) {
+            if ($adminUser && password_verify($password, $adminUser['password'])) {
                 session_regenerate_id(true);
                 $_SESSION['admin'] = $adminUser['username'];
                 $_SESSION['admin_id'] = (int)$adminUser['id'];
