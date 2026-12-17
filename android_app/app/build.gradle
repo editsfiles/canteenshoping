@@ -19,8 +19,8 @@ android {
 
         def apiBaseUrl = (project.findProperty("CANTEEN_API_BASE_URL") ?: System.getenv("CANTEEN_API_BASE_URL") ?: "https://your-domain.example/api/").toString()
         def imageBaseUrl = (project.findProperty("CANTEEN_IMAGE_BASE_URL") ?: System.getenv("CANTEEN_IMAGE_BASE_URL") ?: "https://your-domain.example/").toString()
-        buildConfigField "String", "API_BASE_URL", "\"\${apiBaseUrl}\""
-        buildConfigField "String", "IMAGE_BASE_URL", "\"\${imageBaseUrl}\""
+        buildConfigField "String", "API_BASE_URL", "\"${apiBaseUrl}\""
+        buildConfigField "String", "IMAGE_BASE_URL", "\"${imageBaseUrl}\""
         vectorDrawables {
             useSupportLibrary true
         }
