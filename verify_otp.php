@@ -14,12 +14,11 @@ if (!empty($_SESSION['otp_notice'])) {
     $style = ($type === 'success')
         ? "background:#e8f5e9; color:#2e7d32; border:1px solid #a5d6a7;"
         : "background:#fff3e0; color:#e65100; border:1px solid #ffcc80;";
-    $message = "<div style='padding:12px 14px; border-radius:10px; margin-bottom:18px; font-size:14px; text-align:center; line-height:1.5; $style'>" . $_SESSION['otp_notice'] . "</div>";
+    $message = "<div style='padding:12px 14px; border-radius:10px; margin-bottom:18px; font-size:14px; text-align:center; line-height:1.5; $style'>" . htmlspecialchars((string)$_SESSION['otp_notice'], ENT_QUOTES, 'UTF-8') . "</div>";
     unset($_SESSION['otp_notice'], $_SESSION['otp_type']);
 }
 
-$prefillOtp = $_SESSION['otp_fallback_code'] ?? '';
-unset($_SESSION['otp_fallback_code']);
+// OTP values are never prefilled or exposed in the page.
 
 if(isset($_POST['verify'])){
 
@@ -225,7 +224,7 @@ type="text"
 name="otp"
 maxlength="6"
 placeholder="Enter 6-digit OTP"
-value="<?php echo htmlspecialchars($prefillOtp); ?>"
+value=""
 required>
 
 </div>

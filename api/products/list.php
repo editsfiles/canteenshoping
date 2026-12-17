@@ -1,6 +1,7 @@
 <?php
-header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *'); // Restrict in production
+require_once __DIR__ . '/../bootstrap.php';
+api_bootstrap();
+
 
 // Adjust include path since we are in api/products/
 include("../../php/db.php");

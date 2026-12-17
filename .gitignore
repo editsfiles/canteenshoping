@@ -30,3 +30,21 @@ desktop.ini
 .env
 .env.*
 !.env.example
+
+
+# Local secrets and deployment artifacts
+.env
+.env.*
+!.env.example
+*.apk
+*.aab
+*.xlsx
+*.xls
+*.iqy
+*.sql.gz
+/backups/
+/database/backups/
+/storage/
+/Canteen_Registered_Users_Live.*
+/canteen_db.sql
+/database.sql/canteen_db.sql

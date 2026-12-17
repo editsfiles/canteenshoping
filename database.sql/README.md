@@ -1,31 +1,13 @@
-# Database setup
+# Database schema
 
-This folder contains the SQL schema used by the Canteenshoping project.
+The canonical initial schema is `../database_setup.sql`.
 
-## Import
+Import it into a newly created empty database. The script uses non-destructive `CREATE TABLE IF NOT EXISTS` statements and does not seed a default administrator or demo student.
 
-From a command prompt:
-
-```bash
-mysql -u root -p < database.sql/canteen_db.sql
-```
-
-Or with XAMPP/MySQL:
+Create an administrator only after the schema is installed:
 
 ```bash
-"C:\xampp\mysql\bin\mysql.exe" -u root < "C:\xampp\htdocs\Canteenshoping\database.sql\canteen_db.sql"
+ADMIN_USERNAME=admin ADMIN_PASSWORD='use-a-unique-password-of-at-least-14-characters' php scripts/create_admin.php
 ```
 
-## Included tables
-
-- admins
-- users
-- products
-- orders
-- contacts
-- password_resets
-
-The admin seed record is also created automatically:
-
-- username: admin
-- password: 12345
+Never import an old database export over a production database. Use reviewed, numbered migrations for upgrades and keep backups outside Git.

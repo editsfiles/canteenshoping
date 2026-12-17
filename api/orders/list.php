@@ -1,42 +1,25 @@
 <?php
-header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *'); // Restrict in production
-header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
-
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    exit(0);
-}
+require_once __DIR__ . '/../bootstrap.php';
+api_bootstrap();
 
 // Adjust include path since we are in api/orders/
 include("../../php/db.php");
 
 $input = json_decode(file_get_contents('php://input'), true);
 $userId = $input['user_id'] ?? $_GET['user_id'] ?? null;
-$token = $input['token'] ?? $_GET['token'] ?? null;
+$token = api_get_token($input);
 
 if (!$userId || !$token) {
     echo json_encode(['success' => false, 'message' => 'Unauthorized: Missing credentials', 'data' => null]);
     exit;
 }
 
-// Validate Token
-$stmt = $conn->prepare("SELECT password FROM users WHERE id = ? LIMIT 1");
-$stmt->bind_param("i", $userId);
-$stmt->execute();
-$res = $stmt->get_result();
-if ($res && $res->num_rows === 1) {
-    $user = $res->fetch_assoc();
-    $expectedToken = $userId . ':' . hash_hmac('sha256', $userId . $user['password'], 'canteen_app_secret_key_2026');
-    if ($token !== $expectedToken) {
-        echo json_encode(['success' => false, 'message' => 'Unauthorized: Invalid token', 'data' => null]);
-        exit;
-    }
-} else {
-    echo json_encode(['success' => false, 'message' => 'User not found', 'data' => null]);
+// Validate the signed API token before returning customer data.
+if (!api_validate_user_token($conn, $userId, $token)) {
+    api_json_error('Unauthorized: invalid or expired credentials.', 401);
     exit;
 }
-$stmt->close();
+
 
 $stmt = mysqli_prepare($conn, "SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC");
 mysqli_stmt_bind_param($stmt, "i", $userId);

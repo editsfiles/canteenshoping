@@ -1,128 +1,149 @@
-# 🍽 College Canteen Management & Online Ordering System
+# College Canteen — Online Ordering and Management
 
-A full-featured College Canteen Management System built with PHP and MySQL. Includes online food ordering, automated cart and checkout, real-time UPI QR code payments with one-click UPI ID copy, 12-digit UTR confirmation, itemized invoices, kitchen status updates, and a comprehensive admin management portal.
+A PHP/MySQL canteen ordering platform with a student/customer website, administrator and kitchen portal, UroPay payment integration, REST endpoints, and a native Android application built with Kotlin and Jetpack Compose.
 
----
+> **Deployment warning:** Do not deploy this repository until you have rotated credentials previously committed to Git, configured fresh environment variables, and reviewed the production database. A new commit does not erase secrets from Git history.
 
-## 🌟 Features
+## Current modules
 
-### 👨‍🎓 Student / Customer Portal
-* **User Authentication**: Secure registration and login with bcrypt password hashing and OTP-based password resets via Gmail SMTP.
-* **Interactive Food Menu**: Browse categories, search food items, adjust quantities, and add to cart with real-time price calculations.
-* **Checkout & Order Processing**: 3% GST calculation, customer details confirmation, and instant order creation.
-* **Dynamic UPI Payments**:
-  * Scannable UPI QR code with a 10-minute live countdown timer.
-  * Dedicated **Merchant UPI ID / VPA Card** with one-click copy for mobile app payments.
-  * High-speed real-time polling to detect bank payment confirmation automatically.
-  * **Manual 12-digit UTR / UPI Ref submission** to confirm payment directly from Google Pay, PhonePe, Paytm, or BHIM.
-* **Itemized Invoices**: Printable order receipts detailing food items, unit prices, quantities, and GST totals.
-* **Order Tracking ("My Orders")**: Track live preparation status (`Preparing`, `Ready`, `Delivered`).
-* **Contact & Support**: Feedback form with database messaging.
+### Student/customer website
+- Registration and login
+- Food menu, product availability, cart and checkout
+- Order history, order tracking and invoices
+- UPI/UroPay payment pages and payment status callbacks
+- Email OTP password recovery
+- Contact and support form
 
-### 👨‍🍳 Kitchen & Admin Dashboard
-* **Real-Time Metrics**: Product counts, customer registrations, today's sales, and total completed revenue.
-* **Kitchen Order Management**:
-  * Table displaying exact items and quantities to prepare (e.g. `2x Chicken Biryani, 1x Tea`).
-  * Instant status controls: update food status (`Preparing`, `Ready`, `Delivered`) and payment status (`Pending`, `Completed`, `Cancelled`).
-  * Direct invoice links and gateway reference verification links.
-* **Product Catalog Management**: Add, edit, and delete food items with image uploads, stock availability toggles, and decimal pricing.
-* **Customer Management**: View registered students, spending totals, order history, and safe cascading account deletion.
-* **Missing Callback Reconcile Panel**: Reconcile missed gateway webhooks with single-order checks and bulk recovery tools.
-* **Sales Reports**: Daily, monthly, and custom date range sales reports with print-ready layouts.
-* **Message Inbox**: View customer inquiries and direct reply shortcuts.
+### Admin and kitchen portal
+- Dashboard metrics
+- Product and customer management
+- Order and kitchen status management
+- Payment callback reconciliation
+- Sales reports and customer messages
+- Application settings
 
----
+### Android application
+- Kotlin and Jetpack Compose UI
+- Retrofit/OkHttp API client
+- Login, registration and password recovery screens
+- Menu, cart, checkout, profile and order screens
 
-## 🛠 Tech Stack
+### Backend and deployment
+- PHP 8.2 and MySQL 8.4 compatible database
+- REST API under `api/`
+- PHPMailer SMTP integration
+- Docker web container and separate MySQL service
+- Render deployment manifest
+- Progressive Web App manifest and service worker
 
-* **Backend**: PHP (PHP 7.4+ / PHP 8.x)
-* **Database**: MySQL / MariaDB (InnoDB, UTF-8)
-* **Frontend**: HTML5, Vanilla CSS3, JavaScript (ES6+), FontAwesome Icons
-* **Mailer**: PHPMailer (SMTP OTP Delivery)
-* **Gateway**: UroPay UPI QR API & Webhook Handler
+## Technology stack
 
----
+| Layer | Technology |
+|---|---|
+| Website | PHP 8.2, HTML, CSS, JavaScript |
+| Database | MySQL 8.4 / compatible MariaDB |
+| Android | Kotlin, Jetpack Compose, Material 3 |
+| Android networking | Retrofit, OkHttp, Gson |
+| Email | PHPMailer over SMTP |
+| Payments | UroPay integration |
+| Container | Docker, Docker Compose |
+| Hosting configuration | Render |
 
-## 🚀 Quick Setup Instructions
+## Local setup with Docker
 
-### 1. Requirements
-* [XAMPP](https://www.apachefriends.org/) (Apache + MySQL + PHP 8.x)
-* Modern web browser
+1. Install Docker Desktop.
+2. Copy `.env.example` to `.env`.
+3. Set strong, unique values for `DB_PASSWORD` and `MYSQL_ROOT_PASSWORD`.
+4. Configure the database values used by Docker Compose.
+5. Start the services:
 
-### 2. Database Installation
-1. Start **Apache** and **MySQL** in XAMPP Control Panel.
-2. Open `http://localhost/phpmyadmin/`.
-3. Create a new database named `canteen_db`.
-4. Import `database_setup.sql`:
    ```bash
-   mysql -u root canteen_db < database_setup.sql
+   docker compose up --build -d
    ```
 
-### 3. Application Configuration
-* **Database Connection**: Configured in `php/db.php`:
-  ```php
-  $conn = mysqli_connect("localhost", "root", "", "canteen_db");
-  ```
-* **Payment Gateway & Merchant UPI ID**: Configured in `config_uropay.php`:
-  ```php
-  define("UROPAY_API_KEY", "YOUR_API_KEY");
-  define("CANTEEN_UPI_ID", "9952611859@slc");
-  ```
+6. Import the initial schema into the MySQL container. For example:
 
----
+   ```bash
+   docker compose exec -T db sh -c 'exec mysql -u root -p"$MYSQL_ROOT_PASSWORD" canteen_db' < database_setup.sql
+   ```
 
-## 🔑 Default Credentials
+7. Create an administrator from the web container using environment variables:
 
-### Admin Kitchen Portal
-* **URL**: `http://localhost/Canteenshoping/admin/login.php`
-* **Username**: `admin`
-* **Password**: `12345`
+   ```bash
+   In PowerShell, set temporary environment variables in your terminal, then pass them into the container:
 
-### Student Demo Account
-* **URL**: `http://localhost/Canteenshoping/login.php`
-* **Email**: `mohanraj.s4211@gmail.com`
-* **Password**: `123456`
+   ```powershell
+   $env:ADMIN_USERNAME = "admin"
+   $env:ADMIN_PASSWORD = "your-unique-password-of-at-least-14-characters"
+   docker compose exec -e ADMIN_USERNAME -e ADMIN_PASSWORD web php scripts/create_admin.php
+   Remove-Item Env:ADMIN_USERNAME
+   Remove-Item Env:ADMIN_PASSWORD
+   ```
+   ```
 
----
+   Set `ADMIN_SETUP_PASSWORD` in the local environment before running the command. Use a unique password of at least 14 characters.
 
-## 📁 Project Structure
+8. Open [http://localhost:8080](http://localhost:8080).
 
+For a non-Docker XAMPP setup, configure the same `DB_*` variables in your local `.env` file, import `database_setup.sql`, and run the PHP site through Apache.
+
+## Required production environment variables
+
+Never put real values in tracked files.
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | External MySQL connection URL; alternatively use `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_PORT` |
+| `SITE_URL` | Canonical HTTPS site URL |
+| `UROPAY_API_KEY` | Fresh payment gateway API key |
+| `UROPAY_SECRET` | Fresh payment gateway signing secret |
+| `UROPAY_WEBHOOK_URL` | Public webhook URL |
+| `CANTEEN_UPI_ID` | Merchant UPI VPA |
+| `SMTP_USER`, `SMTP_PASSWORD` | SMTP credentials |
+| `SMTP_FROM_EMAIL` | Verified sender address |
+| `REMEMBER_ME_SECRET` | Random private key for website persistent-login tokens |
+| `API_TOKEN_SECRET` | Separate random private key for 30-day Android/API access tokens |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated allow-list of browser origins |
+
+Configure these in Render's environment settings. Do not commit `.env`, database exports, user spreadsheets, APKs, or backups.
+
+## Android setup
+
+Open `android_app/` in Android Studio. Debug builds target the Android emulator host at `10.0.2.2`. For a release build, set `CANTEEN_API_BASE_URL` and `CANTEEN_IMAGE_BASE_URL` to the deployed HTTPS endpoints before building (for example, `https://your-domain.example/api/` and `https://your-domain.example/`). Do not use a developer's private LAN IP for a release build.
+
+## Project structure
+
+```text
+admin/                 Admin and kitchen portal
+android_app/           Kotlin / Jetpack Compose Android application
+api/                   JSON API endpoints
+css/                   Website styles
+database_setup.sql     Initial schema and non-sensitive catalogue seed
+docs/                  Architecture, security and roadmap documentation
+php/                   Database, email, OTP and shared PHP helpers
+phpmailer/             PHPMailer library
+scripts/               CLI maintenance and setup scripts
+tests/                 Automated checks
+uploads/               Product images
 ```
-Canteenshoping/
-│
-├── admin/                    # Kitchen and Admin Control Panel
-│   ├── dashboard.php         # Analytics and revenue summary
-│   ├── orders.php            # Kitchen orders table & status updates
-│   ├── products.php          # Product catalog management
-│   ├── add_product.php       # Add new food item
-│   ├── edit_product.php      # Edit food item & upload image
-│   ├── customers.php         # Customer profiles & search
-│   ├── customer_details.php  # Detailed customer order history
-│   ├── reports.php           # Financial & sales reporting
-│   ├── missing_callback.php  # Gateway webhook reconcile panel
-│   └── messages.php          # Inquiries and support messages
-│
-├── uploads/                  # Food item photos and thumbnails
-├── phpmailer/                # PHPMailer library for OTP emails
-├── php/
-│   ├── db.php                # Database connection
-│   ├── mail.php              # SMTP mail configuration
-│   └── send_otp.php          # 6-digit OTP generator & dispatcher
-│
-├── index.php                 # Landing page
-├── menu.php                  # Interactive food menu
-├── cart.php                  # Shopping cart management
-├── checkout.php              # Checkout and summary
-├── create_order.php          # Order creation and items persistence
-├── uropay_payment.php        # Real-time UPI QR, VPA copy, and UTR confirm
-├── check_uropay_status.php   # Status polling API & manual UTR validator
-├── webhook.php               # Gateway webhook receiver
-├── invoice.php               # Itemized printable bill
-├── my_orders.php             # Student order history & tracking
-└── database_setup.sql        # Unified database schema
-```
 
----
+## Security and operational notes
 
-## 📄 License
-This project is open-source and available for educational and commercial use.
+- Rotate every credential that was previously committed, including payment gateway, database and SMTP credentials.
+- Review and remove exposed values from Git history; removing a value from the current file is not enough.
+- Use HTTPS in production.
+- Use hashed passwords only. The application no longer supports plaintext password comparison.
+- Do not expose OTP values in the browser if email delivery fails.
+- Keep database schema changes in reviewed migrations rather than destructive import scripts.
+- Back up production databases outside this repository and test restoration.
+- Verify payment callbacks against the gateway's documented signature and amount rules before marking orders paid.
+
+See [SECURITY.md](SECURITY.md), [docs/architecture.md](docs/architecture.md), and [docs/roadmap.md](docs/roadmap.md).
+
+## Development checks
+
+GitHub Actions runs PHP syntax checks and shell script syntax checks on pushes and pull requests.
+
+## License
+
+No license file is currently included. Add an explicit license before redistributing this project.

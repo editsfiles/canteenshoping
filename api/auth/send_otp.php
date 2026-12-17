@@ -1,12 +1,6 @@
 <?php
-header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *'); 
-header('Access-Control-Allow-Methods: POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
-
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    exit(0);
-}
+require_once __DIR__ . '/../bootstrap.php';
+api_bootstrap();
 
 include("../../php/db.php");
 include("../../php/mail.php");
@@ -25,7 +19,8 @@ $stmt->execute();
 $result = $stmt->get_result();
 
 if ($result->num_rows == 0) {
-    echo json_encode(['success' => false, 'message' => 'Email not registered.', 'data' => null]);
+    // Use a generic response to avoid account enumeration.
+    echo json_encode(['success' => true, 'message' => 'If the account exists, a verification email will be sent.', 'data' => null]);
     exit();
 }
 
@@ -56,9 +51,13 @@ if (!$insert->execute()) {
 $sent = @sendOTP($email, $otp);
 
 if ($sent) {
-    echo json_encode(['success' => true, 'message' => "OTP has been sent to your email ($email)!", 'data' => null]);
+    echo json_encode(['success' => true, 'message' => 'If the account exists, a verification email has been sent.', 'data' => null]);
 } else {
-    // Return OTP directly for testing if mail server is unverified
-    echo json_encode(['success' => true, 'message' => "Mail disabled. For testing, your OTP code is: $otp", 'data' => ['otp' => $otp]]);
+    // Never return the OTP in an API response.
+    $delete = $conn->prepare("DELETE FROM password_resets WHERE email = ?");
+    $delete->bind_param("s", $email);
+    $delete->execute();
+    $delete->close();
+    api_json_error('Email delivery is temporarily unavailable. Please try again later.', 503);
 }
 ?>

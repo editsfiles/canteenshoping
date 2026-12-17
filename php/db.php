@@ -2,17 +2,20 @@
 
 date_default_timezone_set('Asia/Kolkata');
 
-// Configure 1-Year Persistent Sessions (Never Logout Automatically)
+// Use a bounded server-side session. Production cookies are HTTPS-only.
 if (session_status() === PHP_SESSION_NONE) {
-    $sessionLifetime = 365 * 24 * 60 * 60; // 1 year (31,536,000 seconds)
-    @ini_set('session.gc_maxlifetime', (string)$sessionLifetime);
-    @session_set_cookie_params([
-        'lifetime' => $sessionLifetime,
-        'path'     => '/',
+    $sessionLifetime = max(900, (int)(getenv('SESSION_LIFETIME') ?: 28800));
+    $isSecureRequest = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+    ini_set('session.gc_maxlifetime', (string)$sessionLifetime);
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => $isSecureRequest,
         'httponly' => true,
         'samesite' => 'Lax'
     ]);
-    @session_start();
+    session_start();
 }
 
 // Load local .env if present (kept out of git to prevent secret leaks)
@@ -37,17 +40,9 @@ if (file_exists($envPath)) {
     }
 }
 
-// Auto-configure Aiven Cloud Database if not explicitly overridden
-if (!getenv('DATABASE_URL') && empty($_ENV['DATABASE_URL'])) {
-    $cloudConnStr = base64_decode('bXlzcWw6Ly9hdm5hZG1pbjpBVk5TX1FWT2JFaEZlaWdSWnZTbkxXdHlAbXlzcWwtMmIxYjQ3LWVkaXRzZmlsZTAxLWY1ZGMuYi5haXZlbmNsb3VkLmNvbToxODQyNi9kZWZhdWx0ZGI/c3NsLW1vZGU9UkVRVUlSRUQ=');
-    putenv("DATABASE_URL=$cloudConnStr");
-    $_ENV['DATABASE_URL'] = $cloudConnStr;
-    $_SERVER['DATABASE_URL'] = $cloudConnStr;
-}
-
 $url = getenv('DATABASE_URL') ?: getenv('MYSQL_URL');
-$host = getenv('DB_HOST') ?: '127.0.0.1';
-$user = getenv('DB_USER') ?: 'root';
+$host = getenv('DB_HOST') ?: '';
+$user = getenv('DB_USER') ?: '';
 $pass = getenv('DB_PASSWORD') ?: '';
 $name = getenv('DB_NAME') ?: 'canteen_db';
 $port = (int)(getenv('DB_PORT') ?: 3306);
@@ -64,6 +59,12 @@ if ($url) {
         parse_str($p['query'], $q);
         $ssl = isset($q['ssl-mode']) && strtoupper($q['ssl-mode']) === 'REQUIRED';
     }
+}
+
+if (!$url && ($host === '' || $user === '')) {
+    http_response_code(500);
+    error_log('Database configuration missing: set DATABASE_URL or DB_HOST and DB_USER.');
+    die('Database is not configured. Set DATABASE_URL or DB_HOST, DB_USER, DB_PASSWORD and DB_NAME.');
 }
 
 mysqli_report(MYSQLI_REPORT_OFF);
@@ -92,69 +93,11 @@ if (!$conn) {
     }
 }
 
-// If initial connection failed and target host is local/container,
-// try sockets, TCP 127.0.0.1, and localhost with candidate credentials
-if (!$conn && ($host === 'localhost' || $host === '127.0.0.1' || empty($host))) {
-    $possibleSockets = [
-        '/run/mysqld/mysqld.sock',
-        '/var/run/mysqld/mysqld.sock',
-        '/tmp/mysql.sock'
-    ];
-    $foundSocket = null;
-    foreach ($possibleSockets as $socket) {
-        if (file_exists($socket)) {
-            $foundSocket = $socket;
-            break;
-        }
-    }
-
-    $credList = [
-        [$user, $pass],
-        ['root', ''],
-        ['root', 'root'],
-        ['canteen_user', 'canteen_pass'],
-        ['canteen_user', ''],
-        [$user, 'canteen_pass'],
-        [$user, ''],
-    ];
-
-    $targets = [];
-    if ($foundSocket) {
-        $targets[] = ['localhost', $foundSocket];
-    }
-    $targets[] = ['127.0.0.1', null];
-    $targets[] = ['localhost', null];
-
-    foreach ($targets as $t) {
-        $h = $t[0];
-        $s = $t[1];
-        foreach ($credList as $cr) {
-            $u = $cr[0];
-            $p = $cr[1];
-            if ($s) {
-                $conn = @mysqli_connect($h, $u, $p, $name, $port, $s);
-            } else {
-                $conn = @mysqli_connect($h, $u, $p, $name, $port);
-            }
-            if ($conn) {
-                break 2;
-            }
-        }
-    }
-}
-
-// Fallback to local MariaDB/MySQL if cloud DB is unreachable or sleeping
-if (!$conn) {
-    $fallbackConn = @mysqli_connect('127.0.0.1', 'root', '', 'canteen_db', 3306);
-    if ($fallbackConn) {
-        $conn = $fallbackConn;
-    }
-}
-
 if (!$conn) {
     http_response_code(500);
     $finalError = mysqli_connect_error() ?: $error ?: 'Database connection failed';
-    die('Database Connection Error: ' . htmlspecialchars($finalError));
+    error_log('Database connection failed: ' . $finalError);
+    die('Database connection failed. Check the server configuration and application logs.');
 }
 
 mysqli_set_charset($conn, 'utf8mb4');
@@ -182,7 +125,7 @@ if ($conn) {
             $oFields[] = $r['Field'];
         }
         if (!in_array('upi_id', $oFields)) {
-            @mysqli_query($conn, "ALTER TABLE orders ADD COLUMN upi_id VARCHAR(100) DEFAULT '9952611859@slc' AFTER payment_method");
+            @mysqli_query($conn, "ALTER TABLE orders ADD COLUMN upi_id VARCHAR(100) DEFAULT NULL AFTER payment_method");
         }
         if (!in_array('bank_utr', $oFields)) {
             @mysqli_query($conn, "ALTER TABLE orders ADD COLUMN bank_utr VARCHAR(100) DEFAULT NULL AFTER payment_id");
@@ -211,14 +154,14 @@ if ($conn && empty($_SESSION['user_id']) && !empty($_COOKIE['canteen_student_aut
     if (count($authParts) === 2) {
         $cUserId = (int)$authParts[0];
         $cToken  = $authParts[1];
-        if ($cUserId > 0 && !empty($cToken)) {
+        if ($cUserId > 0 && !empty($cToken) && (getenv('REMEMBER_ME_SECRET') ?: '') !== '') {
             $cStmt = @mysqli_prepare($conn, "SELECT id, name, email, password FROM users WHERE id = ? LIMIT 1");
             if ($cStmt) {
                 mysqli_stmt_bind_param($cStmt, "i", $cUserId);
                 mysqli_stmt_execute($cStmt);
                 $cRes = mysqli_stmt_get_result($cStmt);
                 if ($cRow = mysqli_fetch_assoc($cRes)) {
-                    $expectedToken = hash_hmac('sha256', (string)$cRow['id'] . (string)$cRow['password'], 'canteen_app_secret_key_2026');
+                    $expectedToken = hash_hmac('sha256', (string)$cRow['id'] . (string)$cRow['password'], getenv('REMEMBER_ME_SECRET'));
                     if (hash_equals($expectedToken, $cToken)) {
                         $_SESSION['user_id']    = (int)$cRow['id'];
                         $_SESSION['user_name']  = $cRow['name'];

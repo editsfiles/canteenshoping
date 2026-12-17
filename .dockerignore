@@ -1,0 +1,31 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Git and editor files
+.git
+.github
+.idea
+.vscode
+
+# Local runtime and build outputs
+*.log
+webhook_log.txt
+*.apk
+*.aab
+*.xlsx
+*.xls
+*.iqy
+.gradle
+android_app/.gradle
+android_app/build
+android_app/app/build
+android_app/local.properties
+
+# Local database exports and backups
+backups
+database/backups
+canteen_db.sql
+database.sql/canteen_db.sql
+Canteen_Registered_Users_Live.*

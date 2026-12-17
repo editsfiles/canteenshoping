@@ -67,10 +67,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $_SESSION['otp_notice'] = "OTP has been sent to your email (" . htmlspecialchars($email) . ")!";
         $_SESSION['otp_type'] = "success";
     } else {
-        // Fallback for development / when Gmail App Password needs refresh
-        $_SESSION['otp_fallback_code'] = $otp;
-        $_SESSION['otp_notice'] = "Gmail SMTP is currently unverified. For testing, your OTP code is: <strong style='font-size:18px; text-decoration:underline;'>$otp</strong>";
-        $_SESSION['otp_type'] = "warning";
+        // Never disclose a password-reset OTP in the browser or session UI.
+        unset($_SESSION['reset_email']);
+        $_SESSION['otp_notice'] = "We could not send the verification email. Please try again later.";
+        $_SESSION['otp_type'] = "error";
+        header("Location: ../forgot_password.php");
+        exit();
     }
 
     header("Location: ../verify_otp.php");

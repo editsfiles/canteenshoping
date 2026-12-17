@@ -1,30 +1,18 @@
 FROM php:8.2-apache
 
-ENV DEBIAN_FRONTEND=noninteractive
-
-# Install MariaDB server, client, and dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    mariadb-server \
-    mariadb-client \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libcurl4-openssl-dev \
+    && docker-php-ext-install mysqli pdo pdo_mysql curl \
+    && a2enmod rewrite \
     && rm -rf /var/lib/apt/lists/*
-
-RUN docker-php-ext-install mysqli pdo pdo_mysql && docker-php-ext-enable mysqli pdo pdo_mysql
-
-RUN a2enmod rewrite
-
-# Enable AllowOverride All for /var/www/html
-RUN sed -i '/<Directory \/var\/www\/>/,/<\/Directory>/ s/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf
 
 WORKDIR /var/www/html
 COPY . /var/www/html/
 
-# Setup entrypoint script
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+RUN chmod 0755 /usr/local/bin/docker-entrypoint.sh \
+    && chown -R www-data:www-data /var/www/html
 
-RUN chown -R www-data:www-data /var/www/html
-
-EXPOSE 80 10000
-
+EXPOSE 80
 ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["apache2-foreground"]
