@@ -1,12 +1,13 @@
 <?php
-session_start();
-include("php/db.php");
+require_once __DIR__ . '/php/db.php';
+require_once __DIR__ . '/php/passwords.php';
+require_once __DIR__ . '/php/api_tokens.php';
 
 $message = "";
 
 $rawRedirect = $_GET['redirect'] ?? $_POST['redirect'] ?? 'index.php';
 $targetUrl = 'index.php';
-if (!empty($rawRedirect) && !preg_match('#^(?:[a-z]+:)?//#i', $rawRedirect)) {
+if (!empty($rawRedirect) && !preg_match('#^(?:[a-z][a-z0-9+.-]*:|//)#i', $rawRedirect)) {
     $targetUrl = ltrim($rawRedirect, '/');
 }
 
@@ -17,7 +18,7 @@ if (isset($_SESSION['user_id'])) {
 
 if (isset($_POST['login'])) {
     $identifier = trim($_POST['email'] ?? '');
-    $password   = trim($_POST['password'] ?? '');
+    $password   = (string)($_POST['password'] ?? '');
 
     if (empty($identifier) || empty($password)) {
         $message = "<div class='alert-card error'><i class='fa-solid fa-circle-exclamation'></i> Please enter your Email / Mobile Number and Password.</div>";
@@ -52,7 +53,7 @@ if (isset($_POST['login'])) {
                 $user = $result->fetch_assoc();
 
                 // Verify password (bcrypt hash or plain fallback for legacy)
-                if (password_verify($password, $user['password']) || $password === $user['password']) {
+                if (canteen_verify_and_upgrade_password($conn, $user, $password, 'users')) {
                     session_regenerate_id(true);
 
                     $_SESSION['user_id']    = (int)$user['id'];
@@ -60,19 +61,17 @@ if (isset($_POST['login'])) {
                     $_SESSION['name']       = $user['name'];
                     $_SESSION['user_email'] = $user['email'];
 
-                    // 1-Year Persistent Remember-Me Cookie (Will NEVER automatically log out)
-                    $secretKey   = 'canteen_app_secret_key_2026';
-                    $token       = hash_hmac('sha256', $user['id'] . $user['password'], $secretKey);
-                    $cookieValue = $user['id'] . ':' . $token;
-                    $oneYear     = time() + (365 * 24 * 60 * 60);
-
-                    setcookie('canteen_student_auth', $cookieValue, [
-                        'expires'  => $oneYear,
-                        'path'     => '/',
-                        'secure'   => false,
-                        'httponly' => true,
-                        'samesite' => 'Lax'
-                    ]);
+                    // Optional 30-day remember-me token; signing requires APP_TOKEN_SECRET.
+                    $rememberToken = canteen_create_api_token((int)$user['id'], (string)$user['password']);
+                    if ($rememberToken !== null) {
+                        setcookie('canteen_student_auth', $rememberToken, [
+                            'expires'  => time() + (30 * 24 * 60 * 60),
+                            'path'     => '/',
+                            'secure'   => canteen_is_https_request(),
+                            'httponly' => true,
+                            'samesite' => 'Lax'
+                        ]);
+                    }
 
                     header("Location: " . $targetUrl);
                     exit();
