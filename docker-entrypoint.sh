@@ -40,7 +40,7 @@ else
     fi
 
     # Generate a persistent local application password when no secret was supplied.
-    PASSWORD_FILE="/var/lib/mysql/.canteen-app-db-password"
+    PASSWORD_FILE="/etc/canteen-app-db-password"
     if [ -z "$DB_PASSWORD" ] && [ -s "$PASSWORD_FILE" ]; then
         DB_PASSWORD="$(cat "$PASSWORD_FILE")"
     fi
@@ -95,7 +95,6 @@ EOF
 
     # Root uses the local Unix socket for administration only. The web application
     # receives a separate password-protected account restricted to this database.
-    DB_PASSWORD_SQL="$DB_PASSWORD"
     DB_PASSWORD_SQL="$DB_PASSWORD"
     mysql --protocol=socket --socket=/run/mysqld/mysqld.sock -uroot <<SQL
 CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
