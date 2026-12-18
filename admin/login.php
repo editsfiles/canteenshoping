@@ -1,6 +1,6 @@
 <?php
-session_start();
-include("../php/db.php");
+require_once __DIR__ . '/../php/db.php';
+require_once __DIR__ . '/../php/passwords.php';
 
 $message = "";
 
@@ -11,14 +11,16 @@ if (isset($_SESSION['admin'])) {
 
 if (isset($_POST['login'])) {
     $username = trim($_POST['username'] ?? '');
-    $password = $_POST['password'] ?? '';
+    $password = (string)($_POST['password'] ?? '');
 
     if ($username === '' || $password === '') {
         $message = "Please enter Username and Password.";
     } else {
+        $adminTable = "admins";
         $sql = "SELECT id, username, password FROM admins WHERE username=? LIMIT 1";
         $stmt = mysqli_prepare($conn, $sql);
         if (!$stmt) {
+            $adminTable = "admin";
             $sql = "SELECT id, username, password FROM admin WHERE username=? LIMIT 1";
             $stmt = mysqli_prepare($conn, $sql);
         }
@@ -29,7 +31,7 @@ if (isset($_POST['login'])) {
             $result = mysqli_stmt_get_result($stmt);
             $adminUser = $result ? mysqli_fetch_assoc($result) : null;
 
-            if ($adminUser && (password_verify($password, $adminUser['password']) || $password === $adminUser['password'])) {
+            if ($adminUser && canteen_verify_and_upgrade_password($conn, $adminUser, $password, $adminTable)) {
                 session_regenerate_id(true);
                 $_SESSION['admin'] = $adminUser['username'];
                 $_SESSION['admin_id'] = (int)$adminUser['id'];
