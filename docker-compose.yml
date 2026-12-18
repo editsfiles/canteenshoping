@@ -3,3 +3,12 @@ services:
     build: .
     ports:
       - "8080:80"
+    env_file:
+      - .env
+    environment:
+      APP_ENV: local
+    volumes:
+      - canteen_db_data:/var/lib/mysql
+
+volumes:
+  canteen_db_data:
