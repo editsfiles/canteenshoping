@@ -23,7 +23,6 @@ CREATE TABLE IF NOT EXISTS `admins` (
   UNIQUE KEY `username` (`username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Insert default admin: user: admin / pass: 12345 (supports bcrypt & plaintext)
 
 -- Compatibility table/alias for legacy 'admin'
 CREATE TABLE IF NOT EXISTS `admin` (
