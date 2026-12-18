@@ -2,53 +2,51 @@
 
 date_default_timezone_set('Asia/Kolkata');
 
-// Configure 1-Year Persistent Sessions (Never Logout Automatically)
-if (session_status() === PHP_SESSION_NONE) {
-    $sessionLifetime = 365 * 24 * 60 * 60; // 1 year (31,536,000 seconds)
-    @ini_set('session.gc_maxlifetime', (string)$sessionLifetime);
-    @session_set_cookie_params([
-        'lifetime' => $sessionLifetime,
-        'path'     => '/',
-        'httponly' => true,
-        'samesite' => 'Lax'
-    ]);
-    @session_start();
-}
-
-// Load local .env if present (kept out of git to prevent secret leaks)
+// Load a local .env file before initializing sessions or database configuration.
 $envPath = __DIR__ . '/../.env';
-if (file_exists($envPath)) {
-    $envLines = @file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-    if ($envLines) {
-        foreach ($envLines as $line) {
-            $line = trim($line);
-            if ($line === '' || $line[0] === '#') continue;
-            if (strpos($line, '=') !== false) {
-                list($k, $v) = explode('=', $line, 2);
-                $k = trim($k);
-                $v = trim($v, " \t\n\r\0\x0B\"'");
-                if (!getenv($k)) {
-                    putenv("$k=$v");
-                    $_ENV[$k] = $v;
-                    $_SERVER[$k] = $v;
-                }
-            }
+if (is_file($envPath) && is_readable($envPath)) {
+    $envLines = file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($envLines ?: [] as $line) {
+        $line = trim($line);
+        if ($line === '' || $line[0] === '#' || strpos($line, '=') === false) {
+            continue;
+        }
+        [$key, $value] = explode('=', $line, 2);
+        $key = trim($key);
+        $value = trim($value, " \\t\\n\\r\\0\\x0B\\\"'");
+        if ($key !== '' && getenv($key) === false) {
+            putenv($key . '=' . $value);
+            $_ENV[$key] = $value;
+            $_SERVER[$key] = $value;
         }
     }
 }
 
-// Auto-configure Aiven Cloud Database if not explicitly overridden
-if (!getenv('DATABASE_URL') && empty($_ENV['DATABASE_URL'])) {
-    $cloudConnStr = base64_decode('bXlzcWw6Ly9hdm5hZG1pbjpBVk5TX1FWT2JFaEZlaWdSWnZTbkxXdHlAbXlzcWwtMmIxYjQ3LWVkaXRzZmlsZTAxLWY1ZGMuYi5haXZlbmNsb3VkLmNvbToxODQyNi9kZWZhdWx0ZGI/c3NsLW1vZGU9UkVRVUlSRUQ=');
-    putenv("DATABASE_URL=$cloudConnStr");
-    $_ENV['DATABASE_URL'] = $cloudConnStr;
-    $_SERVER['DATABASE_URL'] = $cloudConnStr;
+$appEnv = strtolower((string)(getenv('APP_ENV') ?: 'local'));
+
+// Short-lived, HttpOnly sessions; honor HTTPS when running behind a reverse proxy.
+if (session_status() === PHP_SESSION_NONE) {
+    $sessionLifetime = (int)(getenv('SESSION_LIFETIME_SECONDS') ?: 7200);
+    $sessionLifetime = max(900, min($sessionLifetime, 86400));
+    $isHttps = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0])) === 'https');
+
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
+    session_start();
 }
 
 $url = getenv('DATABASE_URL') ?: getenv('MYSQL_URL');
 $host = getenv('DB_HOST') ?: '127.0.0.1';
-$user = getenv('DB_USER') ?: 'root';
-$pass = getenv('DB_PASSWORD') ?: '';
+$user = getenv('DB_USER') ?: ($appEnv === 'production' ? '' : 'root');
+$pass = (string)(getenv('DB_PASSWORD') ?: '');
 $name = getenv('DB_NAME') ?: 'canteen_db';
 $port = (int)(getenv('DB_PORT') ?: 3306);
 $ssl = false;
@@ -64,6 +62,12 @@ if ($url) {
         parse_str($p['query'], $q);
         $ssl = isset($q['ssl-mode']) && strtoupper($q['ssl-mode']) === 'REQUIRED';
     }
+}
+
+if ($appEnv === 'production' && !$url && ($user === '' || $pass === '')) {
+    error_log('Database configuration is incomplete for production.');
+    http_response_code(503);
+    exit('Service temporarily unavailable.');
 }
 
 mysqli_report(MYSQLI_REPORT_OFF);
@@ -85,76 +89,17 @@ if ($ssl) {
 }
 
 // Normal TCP connection.
-if (!$conn) {
+if (!$conn && !$ssl) {
     $conn = @mysqli_connect($host, $user, $pass, $name, $port);
     if (!$conn) {
         $error = mysqli_connect_error() ?: $error ?: 'Database connection failed';
     }
 }
 
-// If initial connection failed and target host is local/container,
-// try sockets, TCP 127.0.0.1, and localhost with candidate credentials
-if (!$conn && ($host === 'localhost' || $host === '127.0.0.1' || empty($host))) {
-    $possibleSockets = [
-        '/run/mysqld/mysqld.sock',
-        '/var/run/mysqld/mysqld.sock',
-        '/tmp/mysql.sock'
-    ];
-    $foundSocket = null;
-    foreach ($possibleSockets as $socket) {
-        if (file_exists($socket)) {
-            $foundSocket = $socket;
-            break;
-        }
-    }
-
-    $credList = [
-        [$user, $pass],
-        ['root', ''],
-        ['root', 'root'],
-        ['canteen_user', 'canteen_pass'],
-        ['canteen_user', ''],
-        [$user, 'canteen_pass'],
-        [$user, ''],
-    ];
-
-    $targets = [];
-    if ($foundSocket) {
-        $targets[] = ['localhost', $foundSocket];
-    }
-    $targets[] = ['127.0.0.1', null];
-    $targets[] = ['localhost', null];
-
-    foreach ($targets as $t) {
-        $h = $t[0];
-        $s = $t[1];
-        foreach ($credList as $cr) {
-            $u = $cr[0];
-            $p = $cr[1];
-            if ($s) {
-                $conn = @mysqli_connect($h, $u, $p, $name, $port, $s);
-            } else {
-                $conn = @mysqli_connect($h, $u, $p, $name, $port);
-            }
-            if ($conn) {
-                break 2;
-            }
-        }
-    }
-}
-
-// Fallback to local MariaDB/MySQL if cloud DB is unreachable or sleeping
 if (!$conn) {
-    $fallbackConn = @mysqli_connect('127.0.0.1', 'root', '', 'canteen_db', 3306);
-    if ($fallbackConn) {
-        $conn = $fallbackConn;
-    }
-}
-
-if (!$conn) {
-    http_response_code(500);
-    $finalError = mysqli_connect_error() ?: $error ?: 'Database connection failed';
-    die('Database Connection Error: ' . htmlspecialchars($finalError));
+    error_log('Database connection failed: ' . ($error ?: mysqli_connect_error() ?: 'unknown error'));
+    http_response_code(503);
+    exit('Database temporarily unavailable. Please try again later.');
 }
 
 mysqli_set_charset($conn, 'utf8mb4');
@@ -205,29 +150,28 @@ if ($conn) {
     }
 }
 
-// Permanent Session Restorer: Auto-login from persistent cookie if session was cleared
+// Optional 30-day remember-me restoration. Signing is environment-backed.
+require_once __DIR__ . '/api_tokens.php';
 if ($conn && empty($_SESSION['user_id']) && !empty($_COOKIE['canteen_student_auth'])) {
-    $authParts = explode(':', $_COOKIE['canteen_student_auth'], 2);
-    if (count($authParts) === 2) {
-        $cUserId = (int)$authParts[0];
-        $cToken  = $authParts[1];
-        if ($cUserId > 0 && !empty($cToken)) {
-            $cStmt = @mysqli_prepare($conn, "SELECT id, name, email, password FROM users WHERE id = ? LIMIT 1");
-            if ($cStmt) {
-                mysqli_stmt_bind_param($cStmt, "i", $cUserId);
-                mysqli_stmt_execute($cStmt);
-                $cRes = mysqli_stmt_get_result($cStmt);
-                if ($cRow = mysqli_fetch_assoc($cRes)) {
-                    $expectedToken = hash_hmac('sha256', (string)$cRow['id'] . (string)$cRow['password'], 'canteen_app_secret_key_2026');
-                    if (hash_equals($expectedToken, $cToken)) {
-                        $_SESSION['user_id']    = (int)$cRow['id'];
-                        $_SESSION['user_name']  = $cRow['name'];
-                        $_SESSION['name']       = $cRow['name'];
-                        $_SESSION['user_email'] = $cRow['email'];
-                    }
+    $authParts = explode(':', (string)$_COOKIE['canteen_student_auth'], 2);
+    $cUserId = (int)($authParts[0] ?? 0);
+
+    if ($cUserId > 0) {
+        $cStmt = mysqli_prepare($conn, "SELECT id, name, email, password FROM users WHERE id = ? LIMIT 1");
+        if ($cStmt) {
+            mysqli_stmt_bind_param($cStmt, 'i', $cUserId);
+            mysqli_stmt_execute($cStmt);
+            $cRes = mysqli_stmt_get_result($cStmt);
+            if ($cRow = mysqli_fetch_assoc($cRes)) {
+                $expectedToken = canteen_create_api_token($cUserId, (string)$cRow['password']);
+                if ($expectedToken !== null && hash_equals($expectedToken, (string)$_COOKIE['canteen_student_auth'])) {
+                    $_SESSION['user_id'] = (int)$cRow['id'];
+                    $_SESSION['user_name'] = $cRow['name'];
+                    $_SESSION['name'] = $cRow['name'];
+                    $_SESSION['user_email'] = $cRow['email'];
                 }
-                mysqli_stmt_close($cStmt);
             }
+            mysqli_stmt_close($cStmt);
         }
     }
 }
