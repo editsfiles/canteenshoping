@@ -79,6 +79,24 @@ ADMIN_INITIAL_PASSWORD='use-a-unique-password-of-12-chars-or-more' php scripts/c
 
 Remove `ADMIN_INITIAL_PASSWORD` from the environment immediately after the account is created. Never expose administrator creation through a public PHP endpoint.
 
+## 🐳 Run locally with Docker Compose
+
+1. Copy `.env.example` to `.env`.
+2. Keep `APP_ENV=local` for local use. Set `SITE_URL=http://localhost:8080`.
+3. Run:
+
+```bash
+docker compose up --build
+```
+
+4. Open `http://localhost:8080`.
+
+Docker Compose keeps the local MariaDB data in the `canteen_db_data` named volume. The container creates a dedicated database application user and generates a local database password when `DB_PASSWORD` is left blank. Do not reuse the local generated database password as a production secret.
+
+To stop the containers while retaining local data, run `docker compose down`. To permanently delete the local database volume as well, run `docker compose down -v`.
+
+For Render, use the private environment values listed in `render.yaml`; do not use the local Docker database configuration for production.
+
 ## 📁 Project Structure
 
 ```
