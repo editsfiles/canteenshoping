@@ -1,6 +1,5 @@
 <?php
-header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *'); // Restrict in production
+require_once __DIR__ . '/../../php/api_cors.php';
 
 // Adjust include path since we are in api/products/
 include("../../php/db.php");
