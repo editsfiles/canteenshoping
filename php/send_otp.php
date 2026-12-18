@@ -78,6 +78,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $_SESSION['otp_type'] = "error";
         header("Location: ../forgot_password.php");
         exit();
+    }
 
     header("Location: ../verify_otp.php");
     exit();
