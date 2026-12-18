@@ -34,3 +34,14 @@ Login recognizes an old plaintext password only to upgrade that account immediat
 - Keep database backups outside the public repository and encrypt them at rest.
 - Do not deploy a release APK signed with the Android debug key.
 - Do not run destructive SQL setup scripts against a production database.
+
+## Existing database upgrade
+
+The database helper no longer runs ALTER TABLE statements during web requests. For an existing installation:
+
+1. Take and verify a backup outside this repository.
+2. Select the existing `canteen_db` database in your SQL client.
+3. Run `database/migrations/20261218_001_schema_compatibility.sql` once. The migration checks INFORMATION_SCHEMA before adding the compatibility columns.
+4. Deploy the new application code only after the migration succeeds.
+
+For a new installation, import `database_setup.sql`; do not run the compatibility migration unless upgrading an older schema.
