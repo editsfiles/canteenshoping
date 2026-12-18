@@ -45,7 +45,7 @@ else
         DB_PASSWORD="$(cat "$PASSWORD_FILE")"
     fi
     if [ -z "$DB_PASSWORD" ]; then
-        DB_PASSWORD="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \\n')"
+        DB_PASSWORD="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
         (umask 077; printf '%s' "$DB_PASSWORD" > "$PASSWORD_FILE")
     fi
     if ! [[ "$DB_PASSWORD" =~ ^[A-Za-z0-9._~!@#%+=-]{16,}$ ]]; then
@@ -95,8 +95,8 @@ EOF
 
     # Root uses the local Unix socket for administration only. The web application
     # receives a separate password-protected account restricted to this database.
-    DB_PASSWORD_SQL="${DB_PASSWORD//\\/\\\\}"
-    DB_PASSWORD_SQL="${DB_PASSWORD_SQL//\\'/\\'\\'}"
+    DB_PASSWORD_SQL="$DB_PASSWORD"
+    DB_PASSWORD_SQL="$DB_PASSWORD"
     mysql --protocol=socket --socket=/run/mysqld/mysqld.sock -uroot <<SQL
 CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 CREATE USER IF NOT EXISTS '${DB_USER}'@'127.0.0.1' IDENTIFIED BY '${DB_PASSWORD_SQL}';
