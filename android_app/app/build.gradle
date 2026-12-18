@@ -4,12 +4,19 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
+def configuredApiBaseUrl = (project.findProperty("API_BASE_URL") ?: System.getenv("API_BASE_URL") ?: "https://canteenshoping.onrender.com/api/").toString()
+def configuredImageBaseUrl = (project.findProperty("IMAGE_BASE_URL") ?: System.getenv("IMAGE_BASE_URL") ?: "https://canteenshoping.onrender.com/").toString()
+if (!configuredApiBaseUrl.endsWith("/")) configuredApiBaseUrl += "/"
+if (!configuredImageBaseUrl.endsWith("/")) configuredImageBaseUrl += "/"
+
 android {
     namespace 'com.collegecanteen.app'
     compileSdk 34
 
     defaultConfig {
         applicationId "com.collegecanteen.app"
+        buildConfigField "String", "API_BASE_URL", "\"${configuredApiBaseUrl}\""
+        buildConfigField "String", "IMAGE_BASE_URL", "\"${configuredImageBaseUrl}\""
         minSdk 24
         targetSdk 34
         versionCode 1
@@ -25,11 +32,11 @@ android {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.debug
+            // Configure a production signing key using protected CI secrets.
         }
         debug {
             applicationIdSuffix ".debug"
-            debuggable false
+            debuggable true
         }
     }
     compileOptions {
@@ -41,6 +48,7 @@ android {
     }
     buildFeatures {
         compose true
+        buildConfig true
     }
     packagingOptions {
         resources {
