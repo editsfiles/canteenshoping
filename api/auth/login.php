@@ -9,7 +9,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 // Adjust include path since we are in api/auth/
-include("../../php/db.php");
+require_once __DIR__ . "/../../php/db.php";
+require_once __DIR__ . "/../../php/passwords.php";
+require_once __DIR__ . "/../../php/api_tokens.php";
 
 $input = json_decode(file_get_contents('php://input'), true);
 $identifier = trim($input['email'] ?? $_POST['email'] ?? '');
@@ -47,10 +49,14 @@ if ($result && $result->num_rows === 1) {
     $user = $result->fetch_assoc();
     
     // Secure verification using password_verify
-    if (password_verify($password, $user['password']) || $password === $user['password']) {
+    if (canteen_verify_and_upgrade_password($conn, $user, $password, 'users')) {
         // Generate a token for stateless API authentication
-        $secretKey = 'canteen_app_secret_key_2026';
-        $token = hash_hmac('sha256', $user['id'] . $user['password'], $secretKey);
+        $apiToken = canteen_create_api_token((int)$user['id'], (string)$user['password']);
+        if ($apiToken === null) {
+            http_response_code(503);
+            echo json_encode(['success' => false, 'message' => 'API token signing is not configured.', 'data' => null]);
+            exit();
+        }
         
         echo json_encode([
             'success' => true,
@@ -61,7 +67,7 @@ if ($result && $result->num_rows === 1) {
                     'name' => $user['name'],
                     'email' => $user['email'],
                     'phone' => $user['phone'] ?? '',
-                    'token' => $user['id'] . ':' . $token
+                    'token' => $apiToken
                 ]
             ]
         ]);
