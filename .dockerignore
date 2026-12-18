@@ -1,0 +1,21 @@
+# Never copy local secrets, repository history, or development outputs into images.
+.git
+.github
+.env
+.env.*
+!.env.example
+*.apk
+*.aab
+*.jks
+*.keystore
+*.xlsx
+*.iqy
+*.log
+*.tmp
+.vscode
+.idea
+android_app/.gradle
+android_app/build
+android_app/app/build
+database/backups
+storage

@@ -30,3 +30,17 @@ desktop.ini
 .env
 .env.*
 !.env.example
+
+# Generated application packages and signing material
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Private exports, database backups, and runtime state
+/Canteen_Registered_Users_Live.xlsx
+/Canteen_Registered_Users_Live.iqy
+/canteen_db.sql
+/database.sql/*.sql
+/database/backups/
+/storage/

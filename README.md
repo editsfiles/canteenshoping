@@ -59,31 +59,43 @@ A full-featured College Canteen Management System built with PHP and MySQL. Incl
    ```
 
 ### 3. Application Configuration
-* **Database Connection**: Configured in `php/db.php`:
-  ```php
-  $conn = mysqli_connect("localhost", "root", "", "canteen_db");
-  ```
-* **Payment Gateway & Merchant UPI ID**: Configured in `config_uropay.php`:
-  ```php
-  define("UROPAY_API_KEY", "YOUR_API_KEY");
-  define("CANTEEN_UPI_ID", "9952611859@slc");
-  ```
+1. Copy `.env.example` to `.env` for local development.
+2. Set local or managed database values in `.env`. For production, configure the same variables in your hosting provider's private environment settings.
+3. Generate `APP_TOKEN_SECRET` with `openssl rand -hex 32`.
+4. Configure SMTP and UroPay credentials only in the private environment.
+5. Set `SITE_URL` to the exact HTTPS deployment URL and `APP_ALLOWED_ORIGINS` to the trusted browser origins.
+
+Do not commit `.env`, database exports, student spreadsheets, APKs, or signing keys.
 
 ---
 
-## 🔑 Default Credentials
+## 🔐 Administrator Bootstrap
 
-### Admin Kitchen Portal
-* **URL**: `http://localhost/Canteenshoping/admin/login.php`
-* **Username**: `admin`
-* **Password**: `12345`
+The repository does not provide public demo administrator or student credentials. After importing the database schema and configuring the database, create an administrator from the command line:
 
-### Student Demo Account
-* **URL**: `http://localhost/Canteenshoping/login.php`
-* **Email**: `mohanraj.s4211@gmail.com`
-* **Password**: `123456`
+```bash
+ADMIN_INITIAL_PASSWORD='use-a-unique-password-of-12-chars-or-more' php scripts/create-admin.php admin
+```
 
----
+Remove `ADMIN_INITIAL_PASSWORD` from the environment immediately after the account is created. Never expose administrator creation through a public PHP endpoint.
+
+## 🐳 Run locally with Docker Compose
+
+1. Copy `.env.example` to `.env`.
+2. Keep `APP_ENV=local` for local use. Set `SITE_URL=http://localhost:8080`.
+3. Run:
+
+```bash
+docker compose up --build
+```
+
+4. Open `http://localhost:8080`.
+
+Docker Compose keeps the local MariaDB data in the `canteen_db_data` named volume. The container creates a dedicated database application user and generates a local database password when `DB_PASSWORD` is left blank. Do not reuse the local generated database password as a production secret.
+
+To stop the containers while retaining local data, run `docker compose down`. To permanently delete the local database volume as well, run `docker compose down -v`.
+
+For Render, use the private environment values listed in `render.yaml`; do not use the local Docker database configuration for production.
 
 ## 📁 Project Structure
 

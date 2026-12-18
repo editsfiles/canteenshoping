@@ -1,8 +1,8 @@
 <?php
-session_start();
-include("../php/db.php");
+require_once __DIR__ . '/../php/db.php';
+require_once __DIR__ . '/../php/passwords.php';
 
-$message = "";
+$message = '';
 
 if (isset($_SESSION['admin'])) {
     header("Location: dashboard.php");
@@ -10,38 +10,46 @@ if (isset($_SESSION['admin'])) {
 }
 
 if (isset($_POST['login'])) {
-    $username = trim($_POST['username'] ?? '');
-    $password = $_POST['password'] ?? '';
+    $username = trim((string)($_POST['username'] ?? ''));
+    $password = (string)($_POST['password'] ?? '');
 
     if ($username === '' || $password === '') {
-        $message = "Please enter Username and Password.";
+        $message = "Please enter your username and password.";
     } else {
-        $sql = "SELECT id, username, password FROM admins WHERE username=? LIMIT 1";
-        $stmt = mysqli_prepare($conn, $sql);
-        if (!$stmt) {
-            $sql = "SELECT id, username, password FROM admin WHERE username=? LIMIT 1";
-            $stmt = mysqli_prepare($conn, $sql);
-        }
+        $authenticated = false;
 
-        if ($stmt) {
-            mysqli_stmt_bind_param($stmt, "s", $username);
-            mysqli_stmt_execute($stmt);
-            $result = mysqli_stmt_get_result($stmt);
-            $adminUser = $result ? mysqli_fetch_assoc($result) : null;
+        // Support the current admins table and the legacy admin table.
+        foreach (['admins', 'admin'] as $adminTable) {
+            $stmt = $conn->prepare("SELECT * FROM `{$adminTable}` WHERE username = ? LIMIT 1");
+            if (!$stmt) {
+                continue;
+            }
 
-            if ($adminUser && (password_verify($password, $adminUser['password']) || $password === $adminUser['password'])) {
+            $stmt->bind_param('s', $username);
+            $stmt->execute();
+            $result = $stmt->get_result();
+            $adminUser = $result ? $result->fetch_assoc() : null;
+            $stmt->close();
+
+            if (!$adminUser) {
+                continue;
+            }
+
+            if (canteen_verify_and_upgrade_password($conn, $adminUser, $password, $adminTable)) {
                 session_regenerate_id(true);
                 $_SESSION['admin'] = $adminUser['username'];
                 $_SESSION['admin_id'] = (int)$adminUser['id'];
-                mysqli_stmt_close($stmt);
-                header("Location: dashboard.php");
-                exit();
+                $authenticated = true;
             }
-
-            mysqli_stmt_close($stmt);
+            break;
         }
 
-        $message = "Invalid Username or Password";
+        if ($authenticated) {
+            header("Location: dashboard.php");
+            exit();
+        }
+
+        $message = "Invalid administrator username or password.";
     }
 }
 ?>

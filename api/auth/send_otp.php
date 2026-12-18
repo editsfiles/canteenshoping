@@ -1,12 +1,6 @@
 <?php
-header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *'); 
-header('Access-Control-Allow-Methods: POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
+require_once __DIR__ . '/../../php/api_cors.php';
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    exit(0);
-}
 
 include("../../php/db.php");
 include("../../php/mail.php");
@@ -58,7 +52,13 @@ $sent = @sendOTP($email, $otp);
 if ($sent) {
     echo json_encode(['success' => true, 'message' => "OTP has been sent to your email ($email)!", 'data' => null]);
 } else {
-    // Return OTP directly for testing if mail server is unverified
-    echo json_encode(['success' => true, 'message' => "Mail disabled. For testing, your OTP code is: $otp", 'data' => ['otp' => $otp]]);
+    $cleanup = $conn->prepare("DELETE FROM password_resets WHERE email = ?");
+    if ($cleanup) {
+        $cleanup->bind_param("s", $email);
+        $cleanup->execute();
+        $cleanup->close();
+    }
+    http_response_code(503);
+    echo json_encode(['success' => false, 'message' => 'Unable to send the OTP email. Please try again later.', 'data' => null]);
 }
 ?>

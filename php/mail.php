@@ -7,27 +7,45 @@ require_once __DIR__ . "/../phpmailer/PHPMailer.php";
 require_once __DIR__ . "/../phpmailer/SMTP.php";
 require_once __DIR__ . "/../phpmailer/Exception.php";
 
+function configureCanteenMailer(PHPMailer $mail): bool
+{
+    $smtpUser = trim((string)(getenv('SMTP_USER') ?: getenv('GMAIL_USER') ?: ''));
+    $smtpPass = (string)(getenv('SMTP_PASS') ?: getenv('GMAIL_APP_PASSWORD') ?: '');
+
+    if ($smtpUser === '' || $smtpPass === '' || !filter_var($smtpUser, FILTER_VALIDATE_EMAIL)) {
+        error_log('SMTP is not configured. Set SMTP_USER and SMTP_PASS in the server environment.');
+        return false;
+    }
+
+    $fromEmail = trim((string)(getenv('MAIL_FROM_EMAIL') ?: $smtpUser));
+    $fromName = trim((string)(getenv('MAIL_FROM_NAME') ?: 'College Canteen'));
+    if (!filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) {
+        error_log('MAIL_FROM_EMAIL is not a valid email address.');
+        return false;
+    }
+
+    $mail->isSMTP();
+    $mail->Host = getenv('SMTP_HOST') ?: 'smtp.gmail.com';
+    $mail->SMTPAuth = true;
+    $mail->Username = $smtpUser;
+    $mail->Password = preg_replace('/\\s+/', '', $smtpPass);
+    $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+    $mail->Port = (int)(getenv('SMTP_PORT') ?: 587);
+    $mail->Timeout = 10;
+    $mail->setFrom($fromEmail, $fromName);
+    return true;
+}
+
+
+
 function sendOTP($toEmail, $otp)
 {
     $mail = new PHPMailer(true);
 
     try {
 
-        $smtpUser = getenv('SMTP_USER') ?: (getenv('GMAIL_USER') ?: 'mohanraj.s4211@gmail.com');
-        $smtpPass = getenv('SMTP_PASSWORD') ?: (getenv('GMAIL_APP_PASSWORD') ?: 'dwrl umti zupw wnzb');
+        if (!configureCanteenMailer($mail)) return false;
 
-        $mail->isSMTP();
-        $mail->Host = getenv('SMTP_HOST') ?: "smtp.gmail.com";
-        $mail->SMTPAuth = true;
-
-        $mail->Username = $smtpUser;
-        $mail->Password = str_replace(' ', '', $smtpPass);
-
-        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-        $mail->Port = (int)(getenv('SMTP_PORT') ?: 587);
-        $mail->Timeout = 10;
-
-        $mail->setFrom("mohanraj.s4211@gmail.com", "College Canteen");
         $mail->addAddress($toEmail);
 
         $mail->isHTML(true);
@@ -96,18 +114,8 @@ function sendOrderInvoiceEmail($orderId, $conn)
 
     $mail = new PHPMailer(true);
     try {
-        $smtpUser = getenv('SMTP_USER') ?: (getenv('GMAIL_USER') ?: 'mohanraj.s4211@gmail.com');
-        $smtpPass = getenv('SMTP_PASSWORD') ?: (getenv('GMAIL_APP_PASSWORD') ?: 'dwrl umti zupw wnzb');
+        if (!configureCanteenMailer($mail)) return false;
 
-        $mail->isSMTP();
-        $mail->Host = getenv('SMTP_HOST') ?: "smtp.gmail.com";
-        $mail->SMTPAuth = true;
-        $mail->Username = $smtpUser;
-        $mail->Password = str_replace(' ', '', $smtpPass);
-        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-        $mail->Port = (int)(getenv('SMTP_PORT') ?: 587);
-        $mail->Timeout = 10;
-        $mail->setFrom("mohanraj.s4211@gmail.com", "College Canteen");
         $mail->addAddress($toEmail, $custName);
 
         $mail->isHTML(true);

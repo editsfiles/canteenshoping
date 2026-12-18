@@ -1,14 +1,9 @@
 <?php
-header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *'); 
-header('Access-Control-Allow-Methods: POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
+require_once __DIR__ . '/../../php/api_cors.php';
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    exit(0);
-}
 
-include("../../php/db.php");
+require_once __DIR__ . "/../../php/db.php";
+require_once __DIR__ . "/../../php/api_tokens.php";
 
 $input = json_decode(file_get_contents('php://input'), true);
 $userId = $input['user_id'] ?? $_POST['user_id'] ?? null;
@@ -33,8 +28,8 @@ $stmt->execute();
 $res = $stmt->get_result();
 if ($res && $res->num_rows === 1) {
     $user = $res->fetch_assoc();
-    $expectedToken = $userId . ':' . hash_hmac('sha256', $userId . $user['password'], 'canteen_app_secret_key_2026');
-    if ($token !== $expectedToken) {
+    
+    if (!canteen_verify_api_token((int)$userId, (string)$user['password'], (string)$token)) {
         echo json_encode(['success' => false, 'message' => 'Unauthorized: Invalid token', 'data' => null]);
         exit;
     }

@@ -66,10 +66,10 @@ if (isset($_POST['update'])) {
     if ($id > 0 && in_array($foodStatus, $allowedFoodStatus, true)) {
         if (!empty($paymentStatus) && in_array($paymentStatus, $allowedPaymentStatus, true)) {
             if ($paymentStatus === 'Cancelled' || $foodStatus === 'Cancelled') {
-                $refNote = "Cancelled by Admin. Automatic refund of paid amount processed within 10 minutes.";
-                $stmt = mysqli_prepare($conn, "UPDATE orders SET food_status = ?, status = ?, refund_status = 'Refund Processing (Within 10 mins)', refund_notes = ? WHERE id = ?");
+                $refNote = "Cancellation recorded by admin. No gateway refund is initiated automatically; verify the UroPay refund separately and update the refund record after confirmation.";
+                $stmt = mysqli_prepare($conn, "UPDATE orders SET refund_status = CASE WHEN status IN ('Completed', 'Paid') THEN 'Refund Requested' ELSE NULL END, refund_notes = ?, food_status = ?, status = ? WHERE id = ?");
                 if ($stmt) {
-                    mysqli_stmt_bind_param($stmt, "sssi", $foodStatus, $paymentStatus, $refNote, $id);
+                    mysqli_stmt_bind_param($stmt, "sssi", $refNote, $foodStatus, $paymentStatus, $id);
                     mysqli_stmt_execute($stmt);
                     mysqli_stmt_close($stmt);
                 }

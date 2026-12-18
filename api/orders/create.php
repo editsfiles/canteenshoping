@@ -1,10 +1,8 @@
 <?php
-header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *'); // Restrict in production
-header('Access-Control-Allow-Methods: POST');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
+require_once __DIR__ . '/../../php/api_cors.php';
 
-include("../../php/db.php");
+require_once __DIR__ . "/../../php/db.php";
+require_once __DIR__ . "/../../php/api_tokens.php";
 
 // Assume authentication is passed via Authorization header or session
 // For now, we will extract user_id from the JSON body for simplicity,
@@ -28,8 +26,8 @@ $stmt->execute();
 $res = $stmt->get_result();
 if ($res && $res->num_rows === 1) {
     $user = $res->fetch_assoc();
-    $expectedToken = $user_id . ':' . hash_hmac('sha256', $user_id . $user['password'], 'canteen_app_secret_key_2026');
-    if ($token !== $expectedToken) {
+    
+    if (!canteen_verify_api_token((int)$user_id, (string)$user['password'], (string)$token)) {
         echo json_encode(['success' => false, 'message' => 'Unauthorized: Invalid token']);
         exit;
     }
