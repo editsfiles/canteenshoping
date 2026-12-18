@@ -30,6 +30,9 @@ jobs:
             php -l "$file"
           done < <(git ls-files '*.php')
 
+      - name: Check shell scripts
+        run: bash -n docker-entrypoint.sh
+
       - name: Run security helper tests
         run: php tests/php/security_helpers_test.php
 
@@ -58,3 +61,12 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon assembleDebug
+
+  container-image-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build production container
+        run: docker build --tag canteenshoping:ci .
